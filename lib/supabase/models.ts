@@ -17,12 +17,16 @@ export interface Column {
     user_id: string; 
 }
 
+export type ColumnWithTasks = Column & {
+    tasks: Task[]
+}
+
 export interface Task {
     id: string;
     column_id: string;
     title: string;
     description: string | null;
-    asignee: string | null;
+    assignee: string | null;
     due_date: string | null;
     priority: "low" | "medium" | "high";
     sort_order: number;

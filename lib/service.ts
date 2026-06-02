@@ -1,5 +1,5 @@
 
-import { Board, Column } from './supabase/models';
+import { Board, Column, Task } from './supabase/models';
 import { SupabaseClient } from '@supabase/supabase-js';
 
 //  technically serverside code, but using client  
@@ -100,6 +100,44 @@ export const columnService = {
     }, 
 };
 
+export const taskService = {
+    //  retrieve all the boards for a specific user 
+    async getTasksByBoard(supabase: SupabaseClient, boardId: string): Promise<Task[]> {
+        const { data, error } = await supabase
+        .from('tasks')
+        .select(
+            // joining the tasks table with the columns table--idk what is happening here
+            `
+            *, 
+            columns!inner(board_id)
+            `
+        )
+        // filtering thru columns to find the board we want 
+        .eq("columns.board_id", boardId)
+        .order('sort_order', { ascending: true });
+
+        if (error) throw error;
+
+        return data || [];
+    }, 
+
+    async createTask(
+        supabase: SupabaseClient, 
+        task: Omit<Task, "id" | "created_at" | "updated_at">
+    ): Promise<Task> {
+        const { data, error } = await supabase
+        .from('tasks')
+        .insert(task)
+        .select()
+        .single(); 
+
+        if (error) throw error;
+
+        // empty array if no boards found
+        return data;
+    }, 
+    
+};
 
 export const boardDataService = {
     // function that will get data for individual board + its related data (columns, cards, etc.)
@@ -111,7 +149,15 @@ export const boardDataService = {
 
         if(!board) throw new Error("Board not found");
 
-        return { board, columns };
+        const tasks = await taskService.getTasksByBoard(supabase, boardId)
+
+        // insert tasks into associated columns 
+        const columnsWithTasks = columns.map((column) => ({
+            ...column, 
+            tasks: tasks.filter((task) => task.column_id === column.id)
+        }))
+
+        return { board, columnsWithTasks };
     }, 
 
     async createBoardWithDefaultColumns( 
