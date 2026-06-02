@@ -10,7 +10,7 @@ import Link from "next/link";
 // components for navbar in boards page 
 interface Props {
     boardTitle?: string; 
-    onEditBoard: () => void; 
+    onEditBoard?: () => void; 
 
 }
 
@@ -57,18 +57,21 @@ export default function Navbar({boardTitle, onEditBoard}: Props) {
                         </Link>
                         {/* a lil divider between Back to Dashboard and logo */}
                         <div className="h-4 sm:h-6 w-px bg-gray-300 hidden sm:block"></div>
-                        <div>
-                            <Kanban />
-                            <span>{boardTitle}</span>
-                            {onEditBoard && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    className="h-7 w-7 flex-shrink-0 p-0"
-                                >
-                                    <MoreHorizontal />
-                                </Button>
-                            )}
+                        <div className="flex items-center space-x-1 sm:space-x-2 min-h-0">
+                            <Kanban className="text-blue-600"/>
+                            <div className="text-lg items-center -space-x-1 sm:space-x-2 min-w-0">
+                                <span className="text-lg font-bold text-gray-900 truncate">{boardTitle}</span>
+                                {onEditBoard && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 w-7 flex-shrink-0 p-0"
+                                        onClick={onEditBoard}
+                                    >
+                                        <MoreHorizontal />
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
