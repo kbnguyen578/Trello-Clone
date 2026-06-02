@@ -17,6 +17,9 @@ export default function BoardPage() {
     const [ newTitle, setNewTitle ] = useState("");
     const [ newColor, setNewColor ] = useState("");
 
+    // Board Filtering Dialog 
+    const [ isFilterOpen, setIsFilterOpen ] = useState(false);
+
     // handle update board title + color
     async function handleUpdateBoard(e: React.FormEvent) {
         // doesnt refresh the page
@@ -45,6 +48,8 @@ export default function BoardPage() {
             setNewColor(board?.color ?? "");
             setIsEditingTitle(true); 
         }}
+        onFilterClick={() => setIsFilterOpen(true)}
+        filterCount={2}
         />
 
         {/* Board Color & Edit, Dialog = pop-up window-ish */}
@@ -106,6 +111,63 @@ export default function BoardPage() {
                         <Button type="submit">Save Changes</Button>
                     </div>
                 </form>
+            </DialogContent>
+        </Dialog>
+
+        {/* filtering dialog */}
+        <Dialog open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <DialogContent className="w-[95vw] max-w-[425px] mx-auto">
+                <DialogHeader>
+                    <DialogTitle>Filter Tasks</DialogTitle>
+                    <p className="text-sm text-gray-600">
+                        Filter tasks by priority, assignee, or due date
+                    </p>
+                </DialogHeader>
+                
+                <div className="space-y-4">
+                    {/* Prioirty Filtering Section of Dialog */}
+                    <div className="space-y-2">
+                        <Label>Priority</Label>
+                        {/* list of three options */}
+                        <div className="flex flex-wrap gap-2">
+                                {["low", "medium", "high"].map((prioirty, key) => (
+                                    <Button key={key} variant={"outline"} size="sm">
+                                        {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                    </Button>
+                                ))}
+                        </div>
+                    </div>
+                    
+                    {/* Assignee Section of Dialog */}
+                    {/* <div className="space-y-2">
+                        <Label>Priority</Label>
+                        // list of three options 
+                        <div className="flex flex-wrap gap-2">
+                                {["low", "medium", "high"].map((prioirty, key) => (
+                                    <Button key={key} variant={"outline"} size="sm">
+                                        {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                    </Button>
+                                ))}
+                        </div>
+                    </div> */}
+
+                    {/* Due Date Section of Dialog */}
+                    <div>
+                        <Label>Due Date</Label>
+                        <Input type="date" />
+                    </div>
+                    
+                    {/* Clearing + Applying Filters Buttons */}
+                    <div className="flex justify-between pt-4">
+                        <Button type="button" variant={"outline"}>
+                            Clear Filters
+                        </Button>
+                        <Button type="button" onClick={() => setIsFilterOpen(false)}>
+                            Apply Filters
+                        </Button>
+                    </div>
+                </div>
+
             </DialogContent>
         </Dialog>
     </div>
