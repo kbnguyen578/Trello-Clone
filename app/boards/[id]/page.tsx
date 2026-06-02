@@ -2,14 +2,15 @@
 import Navbar from "@/components/navbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectItem, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useBoard } from "@/lib/hooks/useBoards";
-import { ColumnWithTasks } from "@/lib/supabase/models";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { ColumnWithTasks, Task as TaskType } from "@/lib/supabase/models";
+import { Calendar, MoreHorizontal, Plus, User } from "lucide-react";
 import { useParams } from "next/navigation";
 import React, { useState } from "react";
 
@@ -46,11 +47,142 @@ function Column({
                     {/* Column Content */}
                     <div className="p-2">
                         {children}
+                        <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="ghost" className="w-full mt-3 text-gray-500 hover:text-gray-700">
+                            <Plus />
+                            Add Task
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Create New Task</DialogTitle>
+                            <p className="text-sm text-gray-600">
+                                Add a task to the board
+                            </p>
+                        </DialogHeader>
+
+                        <form className="space-y-4" onSubmit={onCreateTask}>
+                            {/* Title Field */}
+                            <div className="space-y-2"> 
+                                <Label>Title *</Label>
+                                <Input 
+                                id="title" 
+                                name="title" 
+                                placeholder="Enter task title" 
+                                />
+                            </div>
+
+                            {/* Description Field */}
+                            <div className="space-y-2"> 
+                                <Label>Description *</Label>
+                                <Textarea 
+                                id="description" 
+                                name="description" 
+                                placeholder="Enter task description" 
+                                rows={3}
+                                />
+                            </div>
+
+                            {/* Assignee Field */}
+                            <div className="space-y-2"> 
+                                <Label>Assignee *</Label>
+                                <Input 
+                                id="assignee" 
+                                name="assignee" 
+                                placeholder="Who should do this?" 
+                                />
+                            </div>
+
+                            {/* Priority Field */}
+                            <div className="space-y-2"> 
+                                <Label>Priority *</Label>
+                                <Select name="priority" defaultValue="medium">
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {["low", "medium", "high"].map((prioirty, key) => (
+                                        <SelectItem key={key} value={prioirty}>
+                                            {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                        </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {/* Due Date Field */}
+                            <div className="space-y-2">
+                                <Label>Due Date</Label>
+                                <Input type="date" id="dueDate" name="dueDate"/>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="flex justify-end space-x-2 pt-4">
+                                <Button type="submit">Create Task</Button>
+                            </div>
+                        </form>
+                    </DialogContent>
+                </Dialog>
                     </div>
                 </div>
             </div>
         )
     }
+
+function Task({task} : {task: TaskType}) {
+
+    function getPriorityColor(priority: "low" | "medium" | "high"): string {
+        switch (priority) {
+            case "high": 
+                return "bg-red-500"
+            case "medium":
+                return "bg-yellow-500"
+            case "low": 
+                return "bg-green-500"
+            default: 
+                return "bg-yellow-500"
+        }
+    }
+
+    return <div>
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+            <CardContent className="p-3 sm:p-4">
+                <div className="space-y-2 sm:space-y-3">
+                    {/* Task Header */}
+                    <div className="flex items-start justify-between">
+                        <h4 className="font-medium text-gray-900 text-sm leading-tight flex-1 min-w-0 pr-2">{task.title}</h4>
+                    </div>
+
+                    {/* Task Description */}
+                    <p className="text-xs text-gray-600 line-clamp-2">{task.description || "No description."}</p>
+
+                    {/* Meta Data for Task */}
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-1 sm:space-x-2 min-w-0">
+                            {/* Assignee */}
+                            {task.assignee && (
+                                <div className="flex items-center space-x-1 text-xs text-gray-500">
+                                    <User className="h-3 w-3"/>
+                                    <span className="truncate">{task.assignee}</span>
+                                </div>
+                            )}
+                            {/* Due Date */}
+                            {task.due_date && (
+                                <div className="flex items-center space-x-1 text-xs text-gray-500">
+                                    <Calendar className="h-3 w-3"/>
+                                    <span className="truncate">{task.due_date}</span>
+                                </div>
+                            )}
+                        </div>
+                            {/* Priority color label */}
+                        <div className={`w-2 h-2 rounded-full flex-shrink-0 ${getPriorityColor(task.priority)}`}/>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+}
 
 export default function BoardPage() {
     const { id } = useParams<{id: string}>();
@@ -113,6 +245,9 @@ export default function BoardPage() {
         // checks if data is not empty
         if (taskData.title.trim()) {
             await createTask(taskData); 
+
+            const trigger = document.querySelector('[data-state="open"') as HTMLElement; 
+            if (trigger) trigger.click(); 
         }
     }
 
@@ -304,7 +439,7 @@ export default function BoardPage() {
                                 <Input 
                                 id="assignee" 
                                 name="assignee" 
-                                placeholder="Who should do thi?" 
+                                placeholder="Who should do this?" 
                                 />
                             </div>
 
@@ -341,17 +476,22 @@ export default function BoardPage() {
             </div>
 
             {/* Board Columns */}
-            <div>
+            <div
+                className="flex flex-col lg:flex-row lg:space-x-6 lg:overflow-x-auto lg:pb-6 lg:-mx-2 lg:[&::-webkit-scrollbar]:h-2
+                lg:[&::-webkit-scrollbar-track]:bg-gray-100
+                lg:[&::-webkit-scrollbar-thumb]:bg-gray-300 lg:[&::-webkit-scrollbar-thumb]:rounded-full
+                space-y-4 lg:space-y-0"
+            >
                 {columns.map((column, key) => (
                     <Column 
                         key={key} 
                         column={column}
-                        onCreateTask={() => {}} 
+                        onCreateTask={handleCreateTask}
                         onEditColumn={() => {}}
                         >
-                        <div>
+                        <div className="space-y-3">
                             {column.tasks.map((task, key) => (
-                                <div>{task.title}</div>
+                                <Task task={task} key={key}/>
                             ))}
                         </div>
                     </Column>
