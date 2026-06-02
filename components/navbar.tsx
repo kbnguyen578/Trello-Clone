@@ -1,0 +1,127 @@
+"use client"; //client component (?)
+
+import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
+// import the icon for the navbar, Trello no longer in react luicide 
+import { ArrowLeft, ArrowRight, Kanban, MoreHorizontal } from "lucide-react";
+import { Button } from "./ui/button";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+
+// components for navbar in boards page 
+interface Props {
+    boardTitle?: string; 
+    onEditBoard: () => void; 
+
+}
+
+export default function Navbar({boardTitle, onEditBoard}: Props) {
+    const { isSignedIn, user } = useUser()
+    // getting path to personalize nav bar per page 
+    const pathname = usePathname()
+
+    const isHomePage = pathname === "/";
+    const isDashboardPage = pathname === "/dashboard";
+    const isBoardPage = pathname.startsWith("/boards/");
+
+    if (isDashboardPage) {
+        return <div>
+            {/* pretty much the same thing we did for home page */}
+            <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
+                <div className="container mx-auto px-4 py-3 sm:py-4 flex items-center justify-between"> 
+                    <div className="flex items-center space-x-2">
+                        <Kanban className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600"/>
+                        <span className="text-xl sm:text-2xl font-bold text-gray-900"> 
+                            Trello Clone 
+                            </span>
+                    </div>
+
+                        
+                    <div className="flex items-center space-x-2 sm:space-x-4">
+                        <UserButton />
+                    
+                    </div>
+                </div>
+            </header>
+        </div>;
+    }
+
+    if (isBoardPage) {
+        return <header className="bg-white border-b sticky top-0 z-50">
+            <div className="container mx-auto px-4 py-3 sm:py-4">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+                        <Link href="/dashboard" className="flex items-center space-x-1 sm:space-x-2 text-gray-600 hover:text-gray-900 flex-shrink-0">
+                            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5"/>
+                            <span className="hidden sm:inline">Back to dashboard</span>
+                            <span className="sm:hidden">Back</span>
+                        </Link>
+                        {/* a lil divider between Back to Dashboard and logo */}
+                        <div className="h-4 sm:h-6 w-px bg-gray-300 hidden sm:block"></div>
+                        <div>
+                            <Kanban />
+                            <span>{boardTitle}</span>
+                            {onEditBoard && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="h-7 w-7 flex-shrink-0 p-0"
+                                >
+                                    <MoreHorizontal />
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    }
+
+    return (
+            <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
+                <div className="container mx-auto px-4 py-3 sm:py-4 flex items-center justify-between"> 
+                    <div className="flex items-center space-x-2">
+                        <Kanban className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600"/>
+                        <span className="text-xl sm:text-2xl font-bold text-gray-900"> 
+                            Trello Clone 
+                            </span>
+                    </div>
+
+                        
+                    <div className="flex items-center space-x-2 sm:space-x-4">
+                        { isSignedIn ? ( 
+                            // signed in screen 
+                            <div className="flex flex-col sm:flex-row items-end sm:items-center space-y-1 sm:space-y-0 sm:space-x-4">
+                                {/* welcome screen */}
+                                <span className="text-xs sm:text-sm text-gray-600 hidden sm:block">
+                                    {/* i think this one is either display name or email address */}
+                                    Welcome, {user.firstName ?? user.emailAddresses[0].emailAddress}
+                                </span>
+                                <Link href="/dashboard">
+                                    <Button size="sm" className="text-xs sm:text-sm bg-gray-900 text-white hover:bg-gray-800 transition-colors">
+                                        Go to Dashboard <ArrowRight />
+                                    </Button>
+                                </Link>
+                            </div>
+                            ) : ( 
+                            <div>
+                            {/*clerk sign-in and sign-up buttons, only when users are not signed in */}
+                            <SignInButton>
+                                {/* UI, ghost gives it no background  */}
+                                <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
+                                    Sign In
+                                </Button> 
+                            </SignInButton>
+
+                            <SignUpButton>
+                                {/* UI, version differences makes both buttons backless sooooo  */}
+                                <Button className="text-xs sm:text-sm bg-gray-900 text-white hover:bg-gray-800 transition-colors">
+                                    Sign Up
+                                </Button>
+                            </SignUpButton>
+                            </div>
+                        )}     
+                    </div>
+                </div>
+            </header>
+        ); 
+}
