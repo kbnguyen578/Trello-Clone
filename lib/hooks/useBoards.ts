@@ -1,7 +1,7 @@
 import { boardDataService, boardService, taskService } from "../service";
 import { useUser } from "@clerk/shared/react/index";
 import { useEffect, useState } from "react";
-import { Board, Column, ColumnWithTasks } from "../supabase/models";
+import { Board, Column, ColumnWithTasks, Task } from "../supabase/models";
 import { useSupabase } from "../supabase/supabaseProvider";
 
 export function useBoards() {
@@ -142,5 +142,37 @@ export function useBoard(boardId: string) {
         }
     }
 
-    return { board, columns, loading, error, updateBoard, createRealTask }
+    async function moveTask(taskId: string, newColumnId: string, newOrder: number) {
+        try {
+            await taskService.moveTask(supabase!, taskId, newColumnId, newOrder);
+
+            setColumns((prev) => {
+                const newColumn = [...prev]
+
+                // Find + remove task from the old column 
+                let taskToMove: Task | null = null;
+                for (const col of newColumn) {
+                    const taskIndex = col.tasks.findIndex((task) => task.id === taskId); 
+                    if(taskIndex !== -1){
+                        taskToMove = col.tasks[taskIndex]
+                        col.tasks.splice(taskIndex, 1); 
+                        break; 
+                    }
+                }
+                if (taskToMove) {
+                    //if not null, add ask to new column 
+                    const targetColumn = newColumn.find((col) => col.id === newColumnId)
+                    if (targetColumn) {
+                        targetColumn.tasks.splice(newOrder, 0, taskToMove); 
+                    }
+                }
+
+                return newColumn; 
+            });
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to remove task");
+        }
+    }
+
+    return { board, columns, loading, error, updateBoard, createRealTask, setColumns, moveTask}
 }
