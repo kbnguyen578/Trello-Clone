@@ -107,9 +107,9 @@ function DroppableColumn({
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {["low", "medium", "high"].map((prioirty, key) => (
-                                        <SelectItem key={key} value={prioirty}>
-                                            {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                        {["low", "medium", "high"].map((priority, key) => (
+                                        <SelectItem key={key} value={priority}>
+                                            {priority.charAt(0).toUpperCase() + priority.slice(1)}
                                         </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -281,7 +281,14 @@ export default function BoardPage() {
     const [ editingColumn, setEditingColumn ] = useState<ColumnWithTasks | null>(null); 
 
     // Active State for Drag n Drop Function so the dragging task is on top 
-    const [activeTask, setActiveTask ] = useState<Task | null>(null)
+    const [activeTask, setActiveTask ] = useState<Task | null>(null);
+
+    // Filter State
+    const [ filters, setFilters ] = useState({
+        priority: [] as string[], 
+        assignee: [] as string[], 
+        dueDate: null as string | null, 
+    }); 
 
 
     // Sensors Hook 
@@ -292,6 +299,26 @@ export default function BoardPage() {
             }, 
         }
     )); 
+
+    // function for filtering (by priority)
+    function handleFilteringChange(
+            type: "priority" | "assignee" | "dueDate", 
+            value: string | string[] | null
+        ){
+        setFilters((prev) => ({
+            ...prev, 
+            [type]: value, 
+        })); 
+    }
+
+    // function for clearing the filter 
+    function clearFilters () {
+        setFilters({
+            priority: [] as string[], 
+            assignee: [] as string[], 
+            dueDate: null as string | null, 
+        });
+    }
 
     // handle update board title + color
     async function handleUpdateBoard(e: React.FormEvent) {
@@ -480,7 +507,14 @@ export default function BoardPage() {
             setIsEditingTitle(true); 
         }}
         onFilterClick={() => setIsFilterOpen(true)}
-        filterCount={2}
+        // getting filters > turn it into array > counting length of e/ filters  
+        filterCount={
+            Object.values(filters).reduce(
+                (count, v) => 
+                    count + (Array.isArray(v) ? v.length : v !== null ? 1 : 0), 
+                0
+            )
+        }
         />
 
         {/* Board Color & Edit, Dialog = pop-up window-ish */}
@@ -556,41 +590,57 @@ export default function BoardPage() {
                 </DialogHeader>
                 
                 <div className="space-y-4">
-                    {/* Prioirty Filtering Section of Dialog */}
+                    {/* priority Filtering Section of Dialog */}
                     <div className="space-y-2">
                         <Label>Priority</Label>
                         {/* list of three options */}
                         <div className="flex flex-wrap gap-2">
-                                {["low", "medium", "high"].map((prioirty, key) => (
-                                    <Button key={key} variant={"outline"} size="sm">
-                                        {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                {["low", "medium", "high"].map((priority, key) => (
+                                    <Button onClick={() => {
+                                        const newPriorities = 
+                                        filters.priority.includes(priority) ? filters.priority.filter((p) => p !== priority) : [...filters.priority, priority]; 
+                                        
+                                        handleFilteringChange("priority", newPriorities); 
+                                    }}
+                                    key={key} 
+                                    // changing the button visual depending on priority selected or not 
+                                    variant={filters.priority.includes(priority)
+                                        ? "default"
+                                        : "outline" 
+                                    } size="sm">
+                                        {priority.charAt(0).toUpperCase() + priority.slice(1)}
                                     </Button>
                                 ))}
                         </div>
                     </div>
                     
-                    {/* Assignee Section of Dialog */}
+                    {/* Assignee Section of Dialog --- Can further expand later */}
                     {/* <div className="space-y-2">
                         <Label>Priority</Label>
                         // list of three options 
                         <div className="flex flex-wrap gap-2">
-                                {["low", "medium", "high"].map((prioirty, key) => (
+                                {["low", "medium", "high"].map((priority, key) => (
                                     <Button key={key} variant={"outline"} size="sm">
-                                        {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                        {priority.charAt(0).toUpperCase() + priority.slice(1)}
                                     </Button>
                                 ))}
                         </div>
                     </div> */}
 
                     {/* Due Date Section of Dialog */}
-                    <div>
+                    <div className="space-y-2">
                         <Label>Due Date</Label>
-                        <Input type="date" />
+                        <Input 
+                            type="date" 
+                            value={filters.dueDate || ""} 
+                            onChange={(e) => handleFilteringChange("dueDate", e.target.value || null)
+                            }
+                        />
                     </div>
                     
                     {/* Clearing + Applying Filters Buttons */}
                     <div className="flex justify-between pt-4">
-                        <Button type="button" variant={"outline"}>
+                        <Button type="button" variant={"outline"} onClick={clearFilters}>
                             Clear Filters
                         </Button>
                         <Button type="button" onClick={() => setIsFilterOpen(false)}>
@@ -669,9 +719,9 @@ export default function BoardPage() {
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {["low", "medium", "high"].map((prioirty, key) => (
-                                        <SelectItem key={key} value={prioirty}>
-                                            {prioirty.charAt(0).toUpperCase() + prioirty.slice(1)}
+                                        {["low", "medium", "high"].map((priority, key) => (
+                                        <SelectItem key={key} value={priority}>
+                                            {priority.charAt(0).toUpperCase() + priority.slice(1)}
                                         </SelectItem>
                                         ))}
                                     </SelectContent>
