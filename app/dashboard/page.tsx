@@ -10,6 +10,9 @@ import { useUser } from "@clerk/shared/react/index";
 import { Grid3x3, Kanban, List, Loader2, Plus, Rocket, Filter, Search, Key } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Board, BoardWithColumnsAndTasks } from "@/lib/supabase/models";
 
 export default function DashboardPage() {
     const {user} = useUser();
@@ -17,6 +20,68 @@ export default function DashboardPage() {
     const { createBoard, boards, loading, error } = useBoards();
     // create state for filtier grid or list view 
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+    // state for opening Filtering Dialog
+    const [isFilterOpen, setIsFilterOpen ] = useState<boolean>(false);
+    // filter state 
+    const [ filters, setFilters ] = useState({
+        search: "",
+        dateRange: {
+            start: null as string | null, 
+            end: null as string | null,
+        }, 
+        taskCount: {
+            min: null as number | null, 
+            max: null as number | null,
+        }, 
+    }); 
+
+    // filtering board view by tasks 
+    const boardsWithTaskCount = (boards as BoardWithColumnsAndTasks[]).map((board) => {
+        const totalTasks = board.columns?.reduce((count: number, column) => {
+            return count + (column.tasks?.length || 0); 
+        }, 0) || 0; 
+
+        return {
+            ...board, 
+            taskCount: totalTasks,
+        };
+
+    }); 
+
+    const filteredBoards = boardsWithTaskCount.filter((board: any) => {
+        const matchesSearch = board.title.toLowerCase().includes(filters.search.toLocaleLowerCase());
+
+        // check board creation to date range filter 
+        const matchesDateRange = 
+            (!filters.dateRange.start || 
+            new Date(board.created_at) >= new Date(filters.dateRange.start)) && 
+            (!filters.dateRange.end || 
+            new Date(board.created_at) <= new Date(filters.dateRange.end)); 
+        
+        // // check for wanted amount of tasks -- erm, not working how its supposed to be, i'll maybe fix this later 
+        // const matchesTaskCount = 
+        //     (filters.taskCount.min === null || board.taskCount >= Number(filters.taskCount.min)) &&  
+        //     (filters.taskCount.max === null || board.taskCount <= Number(filters.taskCount.max)); 
+
+        // console.log(filters.search); -- debugging :p
+        return matchesSearch && matchesDateRange; 
+    }); 
+
+    // clearing filters 
+    function clearFilters() {
+        setFilters({
+        search: "",
+        dateRange: {
+            start: null as string | null, 
+            end: null as string | null,
+        }, 
+        taskCount: {
+            min: null as number | null, 
+            max: null as number | null,
+        }, 
+    }); 
+    }
 
     const handleCreateBoard = async () => {
         // check to see if we can create board -> pay wall 
@@ -161,8 +226,8 @@ export default function DashboardPage() {
                     </div>
 
                     {/* Filtering Options */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0">
-                        <div className="flex items-center space-x-2 bg-white border p-1">
+                    <div className="flex flex-col space-x-2 sm:space-x-4 sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0">
+                        <div className="flex items-center space-x-2 bg-white border p-1 rounded">
                             {/* Grid Button */}
                             <Button variant={viewMode === "grid" ? "default" : "ghost"} 
                             size="sm"
@@ -180,7 +245,7 @@ export default function DashboardPage() {
                         </div>
                         
                         {/* Filtering UI */}
-                        <Button variant={"outline"} size="sm">
+                        <Button variant={"outline"} size="sm" onClick={() => setIsFilterOpen(true)}>
                             <Filter />
                             Filter
                         </Button>
@@ -200,6 +265,7 @@ export default function DashboardPage() {
                         id="search" 
                         placeholder="Search boards..." 
                         className="pl-10" 
+                        onChange={(e) => setFilters((prev) => ({...prev, search: e.target.value}))}
                     />
                 </div>
 
@@ -208,7 +274,7 @@ export default function DashboardPage() {
                     <div>No boards yet</div>
                     ) : viewMode === "grid" ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                            {boards.map((board, key) => (
+                            {filteredBoards.map((board, key) => (
                                 <Link href={`/boards/${board.id}`} key={key}>
                                     <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
                                         <CardHeader className="pb-3">
@@ -299,7 +365,113 @@ export default function DashboardPage() {
                     )
                 }
             </div>
-
         </main>
+
+        {/* Filter Dialog */}
+        <Dialog open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <DialogContent className="w-[95vw] max-w-[425px] mx-auto">
+                <DialogHeader>
+                    <DialogTitle>Filter Boards</DialogTitle>
+                    <p className="text-sm text-gray-600">Filter boards by title, date, or task count</p>
+                </DialogHeader>
+                {/* Search for Board Titles  */}
+                <div className="space-y-4 ">
+                    <div className="space-y-2 ">
+                        <Label>Search</Label>
+                        <Input id="search" placeholder="Search board titles..." onChange={(e) => setFilters((prev) => ({...prev, search: e.target.value}))}/>
+                        
+                    </div>
+                </div>
+                {/* Start - End Date Filter */}
+                <div className="space-y-4 ">
+                    <div className="space-y-2 ">
+                        <Label>Date Range</Label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap 2">
+                            {/* Start */}
+                            <div>
+                                <Label className="text-xs">Start Date</Label>
+                                <Input 
+                                    type="date" 
+                                    onChange={(e) => 
+                                        setFilters((prev) => ({
+                                            ...prev, 
+                                            dateRange: {
+                                                ...prev.dateRange, 
+                                                start: e.target.value || null, 
+                                            },
+                                        }))
+                                    }
+                                />
+                            </div>
+                            {/* End */}
+                            <div>
+                                <Label className="text-xs">End Date</Label>
+                                <Input 
+                                    type="date" 
+                                    onChange={(e) => 
+                                        setFilters((prev) => ({
+                                            ...prev, 
+                                            dateRange: {
+                                                ...prev.dateRange, 
+                                                end: e.target.value || null, 
+                                            },
+                                        }))
+                                    }
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {/* Task Count Filtering */}
+                <div className="space-y-4 ">
+                    <div className="space-y-2 ">
+                        <Label className="text-xs">Task Count</Label>
+                        <div>
+                            {/* Min */}
+                            <div>
+                                <Label className="text-xs">Minimum</Label>
+                                <Input 
+                                    type="number" 
+                                    min="0" 
+                                    placeholder="Min Tasks" 
+                                    onChange={(e) => 
+                                        setFilters((prev) => ({
+                                            ...prev, 
+                                            taskCount: {
+                                                ...prev.taskCount, 
+                                                min: e.target.value ? Number(e.target.value) : null, 
+                                            },
+                                        }))
+                                    }
+                                />
+                            </div>
+                            {/* Max */}
+                            <div>
+                                <Label className="text-xs">Maximum</Label>
+                                <Input 
+                                    type="number" 
+                                    min="0" 
+                                    placeholder="Max Tasks"
+                                    onChange={(e) => 
+                                        setFilters((prev) => ({
+                                            ...prev, 
+                                            taskCount: {
+                                                ...prev.taskCount, 
+                                                max: e.target.value ? Number(e.target.value) : null, 
+                                            },
+                                        }))
+                                    }
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row justify-between pt-4 space-y-2 sm:space-y-0 sm:space-x-2">
+                    <Button variant="outline" onClick={clearFilters}>Clear Filters</Button>
+                    <Button onClick={() => setIsFilterOpen(false)}>Apply Filters</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     </div>
 }

@@ -8,6 +8,10 @@ export interface Board {
     updated_at: string;
 }
 
+export type BoardWithColumnsAndTasks = Board & {
+    columns: ColumnWithTasks[]; 
+}
+
 export interface Column {
     id: string;
     board_id: string;
