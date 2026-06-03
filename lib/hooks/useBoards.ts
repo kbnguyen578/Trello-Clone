@@ -193,5 +193,21 @@ export function useBoard(boardId: string) {
             }
     }
 
-    return { board, columns, loading, error, updateBoard, createRealTask, setColumns, moveTask, createColumn}
+    async function updateColumn(columnId: string, title: string) {
+
+        try {
+            const updatedColumn = await columnService.updateColumnTitle(supabase!,
+                columnId, 
+                title, 
+            ); 
+            
+            setColumns((prev) => prev.map((col) => col.id === columnId ? {...col, ...updatedColumn} : col))
+
+            return updatedColumn; 
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to create new column");
+        }
+    }
+
+    return { board, columns, loading, error, updateBoard, createRealTask, setColumns, moveTask, createColumn, updateColumn}
 }

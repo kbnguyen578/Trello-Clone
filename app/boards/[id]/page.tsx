@@ -43,7 +43,7 @@ function DroppableColumn({
                                     {column.tasks.length}
                                 </Badge>
                             </div>
-                            <Button variant="ghost" size="sm" className="flex-shrink-0"> 
+                            <Button variant="ghost" size="sm" className="flex-shrink-0" onClick={() =>onEditColumn(column)}> 
                                 <MoreHorizontal />
                             </Button>
                         </div>
@@ -261,7 +261,7 @@ function TaskOverlay({task} : {task: Task}) {
 
 export default function BoardPage() {
     const { id } = useParams<{id: string}>();
-    const { board, updateBoard, columns, createRealTask, setColumns, moveTask, createColumn } = useBoard(id); 
+    const { board, updateBoard, columns, createRealTask, setColumns, moveTask, createColumn, updateColumn } = useBoard(id); 
 
     // Board Color Label & Edit 
     const [ isEditingTitle, setIsEditingTitle ] = useState(false);
@@ -273,8 +273,12 @@ export default function BoardPage() {
 
     // Creating New Columns 
     const [ isCreatingColumn, setIsCreatingColumn ] = useState(false);
-    const [ isEditingColumn, setIsSettingColumn ] = useState(false);
+    const [ isEditingColumn, setIsEditingColumn ] = useState(false);
     const [ newColumnTitle, setNewColumnTitle ] = useState("");
+
+    // Editing Columns 
+    const [ editingColumnTitle, setEditingColumnTitle ] = useState("")
+    const [ editingColumn, setEditingColumn ] = useState<ColumnWithTasks | null>(null); 
 
     // Active State for Drag n Drop Function so the dragging task is on top 
     const [activeTask, setActiveTask ] = useState<Task | null>(null)
@@ -433,6 +437,7 @@ export default function BoardPage() {
         }
     }
 
+    // creating a new column function 
     async function handleCreateColumn(e: React.FormEvent) {
         e.preventDefault()
 
@@ -442,6 +447,25 @@ export default function BoardPage() {
 
         setNewColumnTitle("");
         setIsCreatingColumn(false); // closes dialog when done 
+    }
+
+    // editing columns function 
+    async function handleUpdateColumn(e: React.FormEvent) {
+        e.preventDefault()
+
+        if(!editingColumnTitle.trim() || !editingColumn) return; 
+        
+        await updateColumn(editingColumn.id, editingColumnTitle.trim())
+
+        setEditingColumnTitle("");
+        setIsEditingColumn(false);
+        setEditingColumn(null); 
+    }
+
+    function handleEditColumn(column: ColumnWithTasks) {
+        setIsEditingColumn(true); 
+        setEditingColumn(column);
+        setEditingColumnTitle(column.title);
     }
 
     return (
@@ -689,7 +713,7 @@ export default function BoardPage() {
                             key={key}
                             column={column}
                             onCreateTask={handleCreateTask}
-                            onEditColumn={() => {}}
+                            onEditColumn={handleEditColumn}
                             >
                             <SortableContext items={column.tasks.map((task) => task.id)} 
                             strategy={verticalListSortingStrategy}
@@ -752,6 +776,44 @@ export default function BoardPage() {
                         Cancel
                     </Button>
                     <Button type="submit">Create Column</Button>
+                </div>
+            </form>
+        </DialogContent>
+    </Dialog>
+    
+    {/* Editing Columns Dialog */}
+    <Dialog open={isEditingColumn} onOpenChange={setIsEditingColumn}>
+        <DialogContent className="w-[95vw] max-w-[425px] mx-auto">
+            <DialogHeader>
+                <DialogTitle>Edit Column</DialogTitle>
+                <p className="text-sm text-gray-600">
+                    Update the title of your column
+                </p>
+            </DialogHeader>
+            <form className="space-y-4" onSubmit={handleUpdateColumn}>
+                <div className="space-y-2">
+                    <Label>Column Title</Label>
+                    <Input 
+                        id="columnTitle" 
+                        value={editingColumnTitle} 
+                        onChange={(e) => setEditingColumnTitle(e.target.value)}
+                        placeholder="Enter column title..."
+                        required
+                    />
+                </div>
+                <div className="space-x-2 flex justify-end">
+                    <Button 
+                        type="button"
+                        onClick={() =>  {
+                            setIsEditingColumn(false);
+                            setEditingColumnTitle("");
+                            setEditingColumn(null);
+                        }}
+                        variant="outline"   
+                    >
+                        Cancel
+                    </Button>
+                    <Button type="submit">Edit Column</Button>
                 </div>
             </form>
         </DialogContent>
