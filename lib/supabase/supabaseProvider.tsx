@@ -20,14 +20,22 @@ export default function SupabaseProvider({
 }: {
      children: React.ReactNode 
     }) {
-        const { session } = useSession();
+        const { session, isLoaded: isClerkLoaded } = useSession();
         // state 
         const [ supabase, setSupabase ] = useState<SupabaseClient | null>(null);
-        const [ isLoaded, setIsLoaded ] = useState<boolean>(false);
+        const [ isSupabaseReady, setIsSupaBaseReady ] = useState<boolean>(false);
 
         useEffect(() => {
-            if (!session) return; 
-            
+            console.log("Effect ran:", { isClerkLoaded, session });
+
+            if (!isClerkLoaded) return;
+
+            if (!session) {
+                setSupabase(null);
+                setIsSupaBaseReady(true);
+                return;
+            }
+
             const client = createClient(
                 process.env.NEXT_PUBLIC_SUPABASE_URL!,
                 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -36,15 +44,23 @@ export default function SupabaseProvider({
                 }
             ); 
 
-            setSupabase(client)
-            setIsLoaded(true);
+            setSupabase(client);
+            setIsSupaBaseReady(true);
 
-        }, [session]);
+        }, [session, isClerkLoaded]);
 
-
+        console.log("RENDER:", { isClerkLoaded, isSupabaseReady, session: !!session });
     return (
-        <Context.Provider value={{ supabase, isLoaded}}> 
-            {!isLoaded ? <div> Loading...</div> : children }
+        // <Context.Provider value={{ supabase, isLoaded: isSupaBaseReady}}> 
+        //     {!isSupaBaseReady ? <div> Loading...</div> : children }
+        // </Context.Provider>
+        <Context.Provider value={{ supabase, isLoaded: isSupabaseReady }}> 
+            {!isClerkLoaded 
+                ? <div>Waiting for Clerk...</div>
+                : !isSupabaseReady 
+                    ? <div>Waiting for Supabase...</div>
+                    : children
+            }
         </Context.Provider>
     );
 }
