@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useBoards } from "@/lib/hooks/useBoards";
 import { useUser } from "@clerk/shared/react/index";
-import { Grid3x3, Kanban, List, Loader2, Plus, Rocket, Filter, Search, Key } from "lucide-react";
+import { Grid3x3, Kanban, List, Loader2, Plus, Rocket, Filter, Search, Key, ClipboardList } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Board, BoardWithColumnsAndTasks } from "@/lib/supabase/models";
+import { usePlan } from "@/lib/contexts/planContexts";
+import { useRouter } from "next/navigation";
+
 
 export default function DashboardPage() {
     const {user} = useUser();
@@ -20,6 +23,13 @@ export default function DashboardPage() {
     const { createBoard, boards, loading, error } = useBoards();
     // create state for filtier grid or list view 
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+    // billing 
+    const { isFreeUser} = usePlan(); 
+    const canCreateBoard = !isFreeUser || boards.length <1; 
+    const [ showUpgradeDialog, setShowUpgradeDialog ] = useState<boolean>(false); 
+    // in client component so we can use this hook from next.js to re-route to billing page
+    const router = useRouter(); 
 
     // state for opening Filtering Dialog
     const [isFilterOpen, setIsFilterOpen ] = useState<boolean>(false);
@@ -49,7 +59,7 @@ export default function DashboardPage() {
 
     }); 
 
-    const filteredBoards = boardsWithTaskCount.filter((board: any) => {
+    const filteredBoards = boardsWithTaskCount.filter((board: Board) => {
         const matchesSearch = board.title.toLowerCase().includes(filters.search.toLocaleLowerCase());
 
         // check board creation to date range filter 
@@ -84,6 +94,10 @@ export default function DashboardPage() {
     }
 
     const handleCreateBoard = async () => {
+        if (!canCreateBoard){
+            setShowUpgradeDialog(true); 
+            return; 
+        }
         // check to see if we can create board -> pay wall 
         await createBoard({ title: "New Board" });
 
@@ -115,16 +129,11 @@ export default function DashboardPage() {
         <main className="container mx-auto px-4 py-6 sm:py-8">
             <div className="mb-6 sm:mb-8">
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                    Welcome back, {user?.firstName ?? user?.emailAddresses[0].emailAddress}! 👋
+                    Welcome back,{" "} {user?.firstName ?? user?.emailAddresses[0].emailAddress}! 👋
                 </h1>
                 <p className="text-gray-600">
                     Here's what's happening with your boards today.
                 </p>
-
-                <Button className="w-full sm:w-auto " onClick={handleCreateBoard}> 
-                    <Plus className="h-4 w-4 mr-2"/>
-                    Create Board
-                </Button>
 
             </div>
 
@@ -207,8 +216,8 @@ export default function DashboardPage() {
                                     {boards.length}
                                 </p>
                             </div>
-                            <div className="h-10 w-10 sm:h-12 sm:w-12 bg-green-100 rounded-lg flex items-center justify-center">
-                                <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                            <div className="h-10 w-10 sm:h-12 sm:w-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <ClipboardList className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
                             </div>
                         </div>
                     </CardContent>
@@ -223,6 +232,9 @@ export default function DashboardPage() {
                             Your Boards
                         </h2>
                         <p className="text-gray-600">Manage your projects and tasks</p>
+                        {isFreeUser && (
+                            <p className="text-s text-gray-500 mt-1">Free plan: {boards.length}/1 boards used</p>
+                        )}
                     </div>
 
                     {/* Filtering Options */}
@@ -473,5 +485,29 @@ export default function DashboardPage() {
                 </div>
             </DialogContent>
         </Dialog>
+
+        {/* Upgrade Dialog */}
+        <Dialog open={showUpgradeDialog} onOpenChange={setIsFilterOpen}>
+            <DialogContent className="w-[95vw] max-w-[425px] mx-auto">
+                <DialogHeader>
+                    <DialogTitle>Upgrade to Create More Boards</DialogTitle>
+                    <p className="text-sm text-gray-600">Free users can only create one board. Upgrade to Pro or Enterprise to create unlimited boards.</p>
+                </DialogHeader>
+                <div className="flex justify-end space-x-4 pt-4">
+                    <Button 
+                        variant="outline"
+                        onClick={() => setShowUpgradeDialog(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={() => router.push("/pricing")}
+                    >
+                        View Plans
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     </div>
+
 }
